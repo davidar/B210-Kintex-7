@@ -1,0 +1,6 @@
+# Store text files with LF line endings; check them out in the platform's native form.
+* text=auto
+
+*.pdf binary
+*.dwg binary
+*.jpg binary
