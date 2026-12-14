@@ -35,13 +35,24 @@ The full steps are in the **[Quick Start Guide](docs/Quick-Start-Guide.md)** ([P
 
 The detailed user manual (Windows and Ubuntu setup, SDRangel, URH, GNU Radio, SDR# and Gqrx) is on our blog: <https://blog.opensourcesdrlab.com/archives/kintex-7-usrp-b210-user-manual>
 
+## About this fork
+
+This is a fork of [OpenSourceSDRLab/B210-Kintex-7](https://github.com/OpenSourceSDRLab/B210-Kintex-7) with changes to the FPGA project. It is not affiliated with OpenSourceSDRLab, and the prebuilt image on the upstream Releases page does not contain these changes.
+
+- **Two-channel mode fixed** (`b200_io.v`, `b210.xdc`): the RX and TX channels are no longer swapped (upstream issue #2), and the two channels of a pair are always sampled together. On the upstream image the channels came out one sample apart on 7 of 12 stream starts; with this change they were aligned on 12 of 12. Measured on a board with UHD 4.9.0 at 4 MS/s.
+- **AD9361 data port constrained**: input and output delays added. With them, 13 RX data pins report hold violations of up to 0.50 ns. The upstream design has the same paths without constraints. No data errors were seen in testing.
+- **Project upgraded to Vivado 2026.1.**
+- `fpga/sim/b200_io_tb.v` is a self-checking testbench for the interface module.
+
+No image is published here: build `fpga/B210_Project_Firmwire.xpr` and pass the result to UHD with the device argument `fpga=<path to b200.bin>`, which loads it without replacing the installed image.
+
 ## Repository layout
 
 | Path | Contents |
 |---|---|
 | `hardware/B210-Kintex-7_Schematic.pdf` | Board schematic, revision V2.1 (PDF) |
 | `hardware/mechanical/` | Board outline (DWG) and 3D model (STEP) |
-| `fpga/` | Vivado 2024.1 project of the FPGA image (`B210_Project_Firmwire.xpr`), based on the Ettus Research USRP B200/B210 FPGA design |
+| `fpga/` | Vivado 2026.1 project (2024.1 upstream) of the FPGA image (`B210_Project_Firmwire.xpr`), based on the Ettus Research USRP B200/B210 FPGA design |
 | `examples/gnuradio/` | GNU Radio Companion example flowgraphs |
 | `docs/` | Quick Start Guide (Markdown and PDF) |
 | `images/` | Product photos |
