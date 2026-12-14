@@ -175,10 +175,18 @@ set_property -dict {PACKAGE_PIN J10 IOSTANDARD LVCMOS33} [get_ports tx_enable2]
 create_clock -period 10.000 -name IFCLK [get_ports IFCLK]
 create_clock -period 16.276 -name codec_data_clk_p [get_ports codec_data_clk_p]
 
-# codec_data_clk_p and rx_clk_mimo_bufr are the two inputs of the
-# radio_clk BUFGMUX. Only one can be selected at a time, so paths between
-# these clock domains are not physically realizable.
-set_clock_groups -logically_exclusive -group [get_clocks codec_data_clk_p] -group [get_clocks -of_objects [get_pins b200_io_i0/BUFR_inst/O]]
+# AD9361 data port, CMOS DDR. UHD programs the AD9361 to delay RX and TX data by 0xF steps (about 4.5 ns);
+# the figures follow the Ettus E31x constraints for the same chip and settings.
+create_generated_clock -name codec_fb_clk -multiply_by 1 -source [get_pins b200_io_i0/oddr_clk/C] [get_ports codec_fb_clk_p]
+set_input_delay -clock codec_data_clk_p -max 5.7 [get_ports {rx_codec_d[*] rx_frame_p}]
+set_input_delay -clock codec_data_clk_p -min 4.5 [get_ports {rx_codec_d[*] rx_frame_p}]
+set_input_delay -clock codec_data_clk_p -max 5.7 [get_ports {rx_codec_d[*] rx_frame_p}] -clock_fall -add_delay
+set_input_delay -clock codec_data_clk_p -min 4.5 [get_ports {rx_codec_d[*] rx_frame_p}] -clock_fall -add_delay
+set_output_delay -clock codec_fb_clk -max 5.5 [get_ports {tx_codec_d[*] tx_frame_p}]
+set_output_delay -clock codec_fb_clk -min 4.5 [get_ports {tx_codec_d[*] tx_frame_p}]
+set_output_delay -clock codec_fb_clk -max 5.5 [get_ports {tx_codec_d[*] tx_frame_p}] -clock_fall -add_delay
+set_output_delay -clock codec_fb_clk -min 4.5 [get_ports {tx_codec_d[*] tx_frame_p}] -clock_fall -add_delay
+
 
 set_property IOB TRUE [get_ports {GPIF_D[*]}]
 set_property IOB TRUE [get_ports GPIF_CTL0]
@@ -193,8 +201,6 @@ set_property IOB TRUE [get_ports GPIF_CTL12]
 
 
 set_false_path -from [get_clocks -of_objects [get_pins gen_clks/inst/mmcm_adv_inst/CLKOUT1]] -to [get_clocks codec_data_clk_p]
-set_false_path -from [get_clocks -of_objects [get_pins gen_clks/inst/mmcm_adv_inst/CLKOUT1]] -to [get_clocks -of_objects [get_pins b200_io_i0/BUFR_inst/O]]
 set_false_path -from [get_clocks codec_data_clk_p] -to [get_clocks -of_objects [get_pins gen_clks/inst/mmcm_adv_inst/CLKOUT1]]
-set_false_path -from [get_clocks -of_objects [get_pins b200_io_i0/BUFR_inst/O]] -to [get_clocks -of_objects [get_pins gen_clks/inst/mmcm_adv_inst/CLKOUT1]]
 
 set_property BITSTREAM.GENERAL.COMPRESS TRUE [current_design]

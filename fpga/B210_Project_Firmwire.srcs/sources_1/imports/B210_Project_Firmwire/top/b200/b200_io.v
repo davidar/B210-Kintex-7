@@ -2,7 +2,16 @@
 // Copyright 2015 Ettus Research, A National Instruments Company
 // SPDX-License-Identifier: LGPL-3.0
 //
-// Description: E31X IO for CMOS interface
+// Description: AD9361 CMOS interface for the B210-class boards (derived from the E31X IO module).
+//
+// Clocking: io_clk is the AD9361 data clock on a global buffer. radio_clk is the same clock through a
+// gated global buffer: every pulse in one-channel mode, every second pulse in two-channel mode, where the
+// data clock runs at twice the sample rate. The gate is phased from rx_frame, so the radio clock edge always
+// falls midway between updates of the sample registers and both channels of a pair are taken together.
+// Both clocks are one timing clock (codec_data_clk_p); every crossing is an ordinary single-cycle path.
+//
+// Channel order: the sample with rx_frame/tx_frame high is AD9361 channel 1, which is port B on the B210,
+// so it belongs to radio 1 (as in the Ettus B200 b200_io.v).
 //
 
 module b200_io (
@@ -30,71 +39,71 @@ module b200_io (
   output [11:0] tx_data
 );
 
-  // Synchronize asynchronous reset and MIMO
+  /****************************************************************************
+  ** Clocks and resets
+  ****************************************************************************/
+  wire io_clk;
+  BUFG bufg_io_clk (.I(rx_clk), .O(io_clk));
+
+  reg radio_ce = 1'b1;
+  BUFGCE bufgce_radio_clk (.I(rx_clk), .CE(radio_ce), .O(radio_clk));
+
   synchronizer #(.STAGES(3), .INITIAL_VAL(1'b1)) sychronizer_radio_rst (
     .clk(radio_clk), .rst(areset), .in(1'b0), .out(radio_rst));
 
+  wire io_rst;
+  synchronizer #(.STAGES(3), .INITIAL_VAL(1'b1)) sychronizer_io_rst (
+    .clk(io_clk), .rst(areset), .in(1'b0), .out(io_rst));
+
   wire mimo_sync;
-  synchronizer synchronizer_mimo (.clk(radio_clk), .rst(radio_rst), .in(mimo), .out(mimo_sync));
+  synchronizer synchronizer_mimo (.clk(io_clk), .rst(io_rst), .in(mimo), .out(mimo_sync));
 
   /****************************************************************************
   ** RX Capture Interface
   ****************************************************************************/
-  wire rx_clk_bufr; // Capture clock
-  wire rx_clk_mimo_bufr;
-  
-  BUFG bufr_rx_clk (.I(rx_clk), .O(rx_clk_bufr));
-  
-  BUFR #(
-   .BUFR_DIVIDE("2"),   // Values: "BYPASS, 1, 2, 3, 4, 5, 6, 7, 8"
-   .SIM_DEVICE("7SERIES")  // Must be set to "7SERIES"
-  )
-  BUFR_inst (
-    .O(rx_clk_mimo_bufr),    
-    .CE(1'b1),   
-    .CLR(areset), 
-    .I(rx_clk)     
-  );
-
-  BUFGMUX #(
-    )
-    BUFGMUX_inst (
-       .O(radio_clk),   
-       .I0(rx_clk_bufr), 
-       .I1(rx_clk_mimo_bufr), 
-       .S(mimo_sync)    
-    );
-
-
   wire [11:0] rx_i, rx_q;
   genvar n;
   generate
     for (n = 0; n < 12; n = n + 1) begin
       IDDR #(.DDR_CLK_EDGE("SAME_EDGE")) iddr (
-        .C(rx_clk_bufr), .CE(1'b1), .R(1'b0), .S(1'b0),
+        .C(io_clk), .CE(1'b1), .R(1'b0), .S(1'b0),
         .D(rx_data[n]), .Q1(rx_q[n]), .Q2(rx_i[n]));
     end
   endgenerate
 
   wire rx_frame_rising, rx_frame_falling;
   IDDR #(.DDR_CLK_EDGE("SAME_EDGE")) iddr_frame (
-    .C(rx_clk_bufr), .CE(1'b1), .R(1'b0), .S(1'b0),
+    .C(io_clk), .CE(1'b1), .R(1'b0), .S(1'b0),
     .D(rx_frame), .Q1(rx_frame_rising), .Q2(rx_frame_falling));
 
-  always @(posedge rx_clk_bufr or posedge radio_rst) begin
-    if (radio_rst) begin
-      rx_stb <= 1'b0;
+  // Two-channel mode: "first" marks the io_clk edge that holds the first half of a pair (rx_frame high).
+  // While rx_frame is alternating it sets the phase; otherwise the phase free-runs, so radio_clk never stops.
+  reg rx_frame_del = 1'b0;
+  wire first = (rx_frame_rising ^ rx_frame_del) ? rx_frame_rising : radio_ce;
+  reg [11:0] rx_i_first, rx_q_first;
+
+  always @(posedge io_clk or posedge io_rst) begin
+    if (io_rst) begin
+      rx_stb       <= 1'b0;
+      radio_ce     <= 1'b1;
+      rx_frame_del <= 1'b0;
     end else begin
+      rx_frame_del <= rx_frame_rising;
       if (mimo_sync) begin
-        if (rx_frame_rising) begin
+        // radio_clk passes the edge after the second half, i.e. the next "first" edge
+        radio_ce <= ~first;
+        if (first) begin
+          rx_i_first <= rx_i;
+          rx_q_first <= rx_q;
+        end else begin
+          rx_i1 <= rx_i_first;
+          rx_q1 <= rx_q_first;
           rx_i0 <= rx_i;
           rx_q0 <= rx_q;
-        end else begin
-          rx_i1 <= rx_i;
-          rx_q1 <= rx_q;
         end
-        rx_stb  <= ~rx_frame_rising;
+        rx_stb  <= ~first;
       end else begin
+        radio_ce <= 1'b1;
         rx_i0   <= rx_i;
         rx_q0   <= rx_q;
         rx_i1   <= rx_i;
@@ -112,37 +121,39 @@ module b200_io (
   generate
     for (n = 0; n < 12; n = n + 1) begin
       ODDR #(.DDR_CLK_EDGE("SAME_EDGE")) oddr (
-        .C(rx_clk_bufr), .CE(1'b1), .R(1'b0), .S(1'b0),
+        .C(io_clk), .CE(1'b1), .R(1'b0), .S(1'b0),
         .D1(tx_i[n]), .D2(tx_q[n]), .Q(tx_data[n]));
     end
   endgenerate
 
   ODDR #(.DDR_CLK_EDGE("SAME_EDGE")) oddr_frame (
-    .C(rx_clk_bufr), .CE(1'b1), .R(1'b0), .S(1'b0),
+    .C(io_clk), .CE(1'b1), .R(1'b0), .S(1'b0),
     // In SISO mode, TX frame is asserted only on the falling edge
     .D1(tx_frame_int), .D2(tx_frame_int & mimo_sync), .Q(tx_frame));
 
   ODDR #(.DDR_CLK_EDGE("SAME_EDGE")) oddr_clk (
-    .C(rx_clk_bufr), .CE(1'b1), .R(1'b0), .S(1'b0),
+    .C(io_clk), .CE(1'b1), .R(1'b0), .S(1'b0),
     .D1(1'b1), .D2(1'b0), .Q(tx_clk));
 
-  reg [11:0] tx_i1_hold, tx_q1_hold;
-  always @(posedge rx_clk_bufr or posedge radio_rst) begin
-    if (radio_rst) begin
+  reg [11:0] tx_i_hold, tx_q_hold;
+  always @(posedge io_clk or posedge io_rst) begin
+    if (io_rst) begin
       tx_stb       <= 1'b0;
       tx_frame_int <= 1'b1;
     end else begin
       if (mimo_sync) begin
-        tx_stb       <= ~tx_stb;
-        tx_frame_int <= tx_stb;
-        if (tx_stb) begin
-          tx_i       <= tx_i0;
-          tx_q       <= tx_q0;
-          tx_i1_hold <= tx_i1;
-          tx_q1_hold <= tx_q1;
+        tx_stb <= ~first;
+        if (~first) begin
+          // The radios changed their outputs one io_clk period ago. Radio 1 goes out with tx_frame high.
+          tx_i         <= tx_i1;
+          tx_q         <= tx_q1;
+          tx_i_hold    <= tx_i0;
+          tx_q_hold    <= tx_q0;
+          tx_frame_int <= 1'b1;
         end else begin
-          tx_i       <= tx_i1_hold;
-          tx_q       <= tx_q1_hold;
+          tx_i         <= tx_i_hold;
+          tx_q         <= tx_q_hold;
+          tx_frame_int <= 1'b0;
         end
       end else begin
         tx_stb       <= 1'b1;
