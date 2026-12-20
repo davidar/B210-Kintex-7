@@ -43,6 +43,7 @@ This is a fork of [OpenSourceSDRLab/B210-Kintex-7](https://github.com/OpenSource
 - **AD9361 data port constrained**: input and output delays added. With them, 13 RX data pins report hold violations of up to 0.50 ns. The upstream design has the same paths without constraints. No data errors were seen in testing.
 - **Project upgraded to Vivado 2026.1.**
 - `fpga/sim/b200_io_tb.v` is a self-checking testbench for the interface module.
+- `fpga/open-fifo/`: an open, generated replacement for the two FIFO Generator cores (the only encrypted netlists in the fabric), with a drop-in Verilog file and the two Tcl lines that swap it in. Optional; see its README.
 
 No image is published here: build `fpga/B210_Project_Firmwire.xpr` and pass the result to UHD with the device argument `fpga=<path to b200.bin>`, which loads it without replacing the installed image.
 
