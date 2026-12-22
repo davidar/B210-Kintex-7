@@ -44,6 +44,7 @@ This is a fork of [OpenSourceSDRLab/B210-Kintex-7](https://github.com/OpenSource
 - **Project upgraded to Vivado 2026.1.**
 - `fpga/sim/b200_io_tb.v` is a self-checking testbench for the interface module.
 - `fpga/open-fifo/`: an open, generated replacement for the two FIFO Generator cores (the only encrypted netlists in the fabric), with a drop-in Verilog file and the two Tcl lines that swap it in. Optional; see its README.
+- `firmware/fx3/dma-buffers.patch`: an FX3 firmware patch (against UHD's B200 firmware source) that gives the data endpoints 4 DMA buffers instead of 2, which lifts the USB throughput ceiling for FPGA designs that mix short and full packets. See its README.
 
 No image is published here: build `fpga/B210_Project_Firmwire.xpr` and pass the result to UHD with the device argument `fpga=<path to b200.bin>`, which loads it without replacing the installed image.
 
@@ -54,6 +55,7 @@ No image is published here: build `fpga/B210_Project_Firmwire.xpr` and pass the 
 | `hardware/B210-Kintex-7_Schematic.pdf` | Board schematic, revision V2.1 (PDF) |
 | `hardware/mechanical/` | Board outline (DWG) and 3D model (STEP) |
 | `fpga/` | Vivado 2026.1 project (2024.1 upstream) of the FPGA image (`B210_Project_Firmwire.xpr`), based on the Ettus Research USRP B200/B210 FPGA design |
+| `firmware/fx3/` | Patches to the Ettus FX3 USB firmware (UHD `firmware/fx3/b200`, GPL-3.0); patches only, no binaries |
 | `examples/gnuradio/` | GNU Radio Companion example flowgraphs |
 | `docs/` | Quick Start Guide (Markdown and PDF) |
 | `images/` | Product photos |
@@ -71,7 +73,7 @@ Check a download with `shasum -a 256 -c SHA256SUMS.txt` (macOS / Linux) or `cert
 
 ## Licence
 
-Files created by OpenSourceSDRLab are released under the [Apache License 2.0](LICENSE). The FPGA design in `fpga/` is derived from the Ettus Research USRP FPGA code in UHD and remains under the GNU LGPL v3 ([fpga/LICENSE.md](fpga/LICENSE.md)); Xilinx IP configuration files remain under Xilinx/AMD terms. See [NOTICE.md](NOTICE.md) for the file-by-file list.
+Files created by OpenSourceSDRLab are released under the [Apache License 2.0](LICENSE). The FPGA design in `fpga/` is derived from the Ettus Research USRP FPGA code in UHD and remains under the GNU LGPL v3 ([fpga/LICENSE.md](fpga/LICENSE.md)); Xilinx IP configuration files remain under Xilinx/AMD terms. The FX3 firmware patches in `firmware/fx3/` modify GPL-3.0 code from UHD and are under GPL-3.0. See [NOTICE.md](NOTICE.md) for the file-by-file list.
 
 ## Support
 
