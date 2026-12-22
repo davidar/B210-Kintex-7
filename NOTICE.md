@@ -17,7 +17,6 @@ All other files keep their original copyright notices and licences, which have n
 | White Rabbit PTP core firmware images | `fpga/.../lib/white_rabbit/wr_cores_v4_2/bin/wrpc/*.mif` (shipped with UHD) | CERN and the White Rabbit project contributors (ohwr.org) | White Rabbit project terms, as distributed with UHD |
 | Halfband decimator netlists | `fpga/top/b200/coregen_dsp/hbdec1.edif`, `hbdec2.edif` (EDIF versions, written by Xilinx `ngc2edif`, of the CORE Generator netlists `hbdec1.ngc` and `hbdec2.ngc` in UHD `top/b200/coregen_dsp/`) | Xilinx, Inc. / AMD, distributed by Ettus Research | Xilinx/AMD licence terms |
 | Xilinx IP configurations | `fpga/B210_Project_Firmwire.srcs/sources_1/ip/*/*.xci` (clocking wizard, FIFO generator) | Xilinx, Inc. / AMD | Xilinx/AMD licence terms |
-| FX3 firmware patch | `firmware/fx3/dma-buffers.patch` (a change to UHD `firmware/fx3/b200/firmware/b200_main.c`, v4.9.0.1) | Ettus Research (the patched source); the change, this fork | GNU GPL v3 |
 | FPGA image `usrp_b210_fpga.bin` | Releases | built by OpenSourceSDRLab from `fpga/`; contains the Ettus Research and Xilinx parts listed above | LGPL v3 for the Ettus Research parts; the corresponding source is the `fpga/` folder of this repository |
 
 The following files from UHD v4.9.0.0 were **modified by OpenSourceSDRLab** for this board (Kintex-7 FPGA, GPS/PPS selection, pin-out). Their Ettus Research copyright notices and LGPL licence statements are unchanged:
