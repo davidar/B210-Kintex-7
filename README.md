@@ -47,6 +47,19 @@ This is a fork of [OpenSourceSDRLab/B210-Kintex-7](https://github.com/OpenSource
 
 No image is published here: build `fpga/B210_Project_Firmwire.xpr` and pass the result to UHD with the device argument `fpga=<path to b200.bin>`, which loads it without replacing the installed image.
 
+## LVDS data port (branch lvds)
+
+The `lvds` branch switches the FPGA's AD9361 data port from the 12-bit CMOS interface to LVDS: six differential pairs each way plus clock and frame, on bank 32. With LVDS the port carries two channels at 61.44 MS/s on a 245.76 MHz data clock. The `main` branch keeps the CMOS port.
+
+- `b200_io_lvds.v` (new, LGPL v3 or later) wraps the Ettus `cat_io_lvds_dual_mode` module that the USRP E320 uses. It replaces `b200_io` in `b200.v`. The four `cat_*_lvds.v` files come from UHD v4.9.0.1 `fpga/usrp3/lib/io_cap_gen` and keep their Ettus headers.
+- `b200.v` drives the port from the `misc_outs` register. Bit 9 enables the TX outputs, bit 10 loads the delays, and `[15:11]`, `[20:16]` and `[25:21]` are the input data, output data and output clock delay taps. The AD9361 is held in reset from image load until the host's first codec reset pulse.
+- `b210.xdc` has the LVDS pins with `DIFF_TERM` on the inputs, the data clock and source-synchronous I/O delays.
+- The IDELAY/ODELAY tap calibration is done by the host at start-up, not in the fabric. The fabric holds built-in default taps until the host loads values through `misc_outs`.
+- The TX outputs stay high-impedance until the host has put the AD9361 in LVDS mode and set bit 9.
+- Edits to the Ettus files are marked in each file. "Modified from the Ettus original" marks the TX output enable. "Pin guard" marks a pad readback and a static test level on every lane, for a host drive-and-compare check of the data lanes. This branch ties the test inputs off in `b200.v`.
+
+UHD configures the AD9361 for CMOS and does not drive these controls, so this image needs a host that does. It is not a drop-in replacement for the `main` image.
+
 ## Repository layout
 
 | Path | Contents |

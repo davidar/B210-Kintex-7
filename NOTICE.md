@@ -24,6 +24,11 @@ The following files from UHD v4.9.0.0 were **modified by OpenSourceSDRLab** for 
 - `fpga/.../top/b200/b200.v`, `b200_core.v`, `b200_io.v`
 - `fpga/.../lib/control/reset_sync.v` (same as in UHD 4.5 to 4.8)
 
+On the `lvds` branch, the following files are added beside `b200_io.v` under the GNU LGPL v3 or later:
+
+- `fpga/.../top/b200/cat_io_lvds_dual_mode.v`, `cat_io_lvds.v`, `cat_input_lvds.v`, `cat_output_lvds.v`: from UHD v4.9.0.1 `fpga/usrp3/lib/io_cap_gen` (Ettus Research), with a TX output enable and pad readback / test-level ports added, and the TX buffers changed to `IOBUFDS`. The edits are marked in each file, and the Ettus Research copyright notices and LGPL statements are unchanged.
+- `fpga/.../top/b200/b200_io_lvds.v`: written for this fork, built on `cat_io_lvds_dual_mode`.
+
 All other files under `fpga/.../lib/` are identical to UHD v4.9.0.0 (<https://github.com/EttusResearch/uhd/tree/v4.9.0.0/fpga/usrp3>).
 
 Software that is **not** included and must be obtained from the original publishers:
