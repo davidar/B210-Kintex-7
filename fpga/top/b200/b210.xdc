@@ -119,38 +119,10 @@ set_property -dict {PACKAGE_PIN C21 IOSTANDARD LVCMOS18 SLEW SLOW} [get_ports {c
 set_property -dict {PACKAGE_PIN A23 IOSTANDARD LVCMOS18 SLEW SLOW} [get_ports {codec_ctrl_in[3]}]
 
 # Tx Bus P0
-set_property -dict {PACKAGE_PIN Y18 IOSTANDARD LVCMOS18} [get_ports {tx_codec_d[0]}]
-set_property -dict {PACKAGE_PIN Y17 IOSTANDARD LVCMOS18} [get_ports {tx_codec_d[1]}]
-set_property -dict {PACKAGE_PIN V17 IOSTANDARD LVCMOS18} [get_ports {tx_codec_d[2]}]
-set_property -dict {PACKAGE_PIN V16 IOSTANDARD LVCMOS18} [get_ports {tx_codec_d[3]}]
-set_property -dict {PACKAGE_PIN AA15 IOSTANDARD LVCMOS18} [get_ports {tx_codec_d[4]}]
-set_property -dict {PACKAGE_PIN AA14 IOSTANDARD LVCMOS18} [get_ports {tx_codec_d[5]}]
-set_property -dict {PACKAGE_PIN W19 IOSTANDARD LVCMOS18} [get_ports {tx_codec_d[6]}]
-set_property -dict {PACKAGE_PIN W18 IOSTANDARD LVCMOS18} [get_ports {tx_codec_d[7]}]
-set_property -dict {PACKAGE_PIN Y16 IOSTANDARD LVCMOS18} [get_ports {tx_codec_d[8]}]
-set_property -dict {PACKAGE_PIN Y15 IOSTANDARD LVCMOS18} [get_ports {tx_codec_d[9]}]
-set_property -dict {PACKAGE_PIN AB20 IOSTANDARD LVCMOS18} [get_ports {tx_codec_d[10]}]
-set_property -dict {PACKAGE_PIN AB19 IOSTANDARD LVCMOS18} [get_ports {tx_codec_d[11]}]
 
 # RX Bus P1
-set_property -dict {PACKAGE_PIN AF20 IOSTANDARD LVCMOS18} [get_ports {rx_codec_d[0]}]
-set_property -dict {PACKAGE_PIN AF19 IOSTANDARD LVCMOS18} [get_ports {rx_codec_d[1]}]
-set_property -dict {PACKAGE_PIN AE20 IOSTANDARD LVCMOS18} [get_ports {rx_codec_d[2]}]
-set_property -dict {PACKAGE_PIN AD20 IOSTANDARD LVCMOS18} [get_ports {rx_codec_d[3]}]
-set_property -dict {PACKAGE_PIN AE16 IOSTANDARD LVCMOS18} [get_ports {rx_codec_d[4]}]
-set_property -dict {PACKAGE_PIN AD16 IOSTANDARD LVCMOS18} [get_ports {rx_codec_d[5]}]
-set_property -dict {PACKAGE_PIN AB15 IOSTANDARD LVCMOS18} [get_ports {rx_codec_d[6]}]
-set_property -dict {PACKAGE_PIN AB14 IOSTANDARD LVCMOS18} [get_ports {rx_codec_d[7]}]
-set_property -dict {PACKAGE_PIN AD14 IOSTANDARD LVCMOS18} [get_ports {rx_codec_d[8]}]
-set_property -dict {PACKAGE_PIN AC14 IOSTANDARD LVCMOS18} [get_ports {rx_codec_d[9]}]
-set_property -dict {PACKAGE_PIN AD19 IOSTANDARD LVCMOS18} [get_ports {rx_codec_d[10]}]
-set_property -dict {PACKAGE_PIN AC19 IOSTANDARD LVCMOS18} [get_ports {rx_codec_d[11]}]
 
 # Frame syncs
-set_property -dict {PACKAGE_PIN AB16 IOSTANDARD LVCMOS18} [get_ports codec_data_clk_p]
-set_property -dict {PACKAGE_PIN AA19 IOSTANDARD LVCMOS18} [get_ports rx_frame_p]
-set_property -dict {PACKAGE_PIN AB17 IOSTANDARD LVCMOS18} [get_ports tx_frame_p]
-set_property -dict {PACKAGE_PIN AC18 IOSTANDARD LVCMOS18} [get_ports codec_fb_clk_p]
 
 ## RF Hardware Control
 set_property -dict {PACKAGE_PIN A15 IOSTANDARD LVCMOS33} [get_ports SFDX1_RX]
@@ -173,19 +145,92 @@ set_property -dict {PACKAGE_PIN J10 IOSTANDARD LVCMOS33} [get_ports tx_enable2]
 
 # IFCLK is 100 MHz GPIF clock
 create_clock -period 10.000 -name IFCLK [get_ports IFCLK]
-create_clock -period 16.276 -name codec_data_clk_p [get_ports codec_data_clk_p]
 
-# AD9361 data port, CMOS DDR. UHD programs the AD9361 to delay RX and TX data by 0xF steps (about 4.5 ns);
-# the figures follow the Ettus E31x constraints for the same chip and settings.
-create_generated_clock -name codec_fb_clk -multiply_by 1 -source [get_pins b200_io_i0/oddr_clk/C] [get_ports codec_fb_clk_p]
-set_input_delay -clock codec_data_clk_p -max 5.7 [get_ports {rx_codec_d[*] rx_frame_p}]
-set_input_delay -clock codec_data_clk_p -min 4.5 [get_ports {rx_codec_d[*] rx_frame_p}]
-set_input_delay -clock codec_data_clk_p -max 5.7 [get_ports {rx_codec_d[*] rx_frame_p}] -clock_fall -add_delay
-set_input_delay -clock codec_data_clk_p -min 4.5 [get_ports {rx_codec_d[*] rx_frame_p}] -clock_fall -add_delay
-set_output_delay -clock codec_fb_clk -max 5.5 [get_ports {tx_codec_d[*] tx_frame_p}]
-set_output_delay -clock codec_fb_clk -min 4.5 [get_ports {tx_codec_d[*] tx_frame_p}]
-set_output_delay -clock codec_fb_clk -max 5.5 [get_ports {tx_codec_d[*] tx_frame_p}] -clock_fall -add_delay
-set_output_delay -clock codec_fb_clk -min 4.5 [get_ports {tx_codec_d[*] tx_frame_p}] -clock_fall -add_delay
+# AD9361 LVDS data port (bank 32, 1.8 V). Net names per the schematic: RF_RX_D*, RF_TX_D*, RF_*_CLK, RF_*_FRAME.
+set_property -dict {PACKAGE_PIN Y17 IOSTANDARD LVDS DIFF_TERM TRUE} [get_ports {rx_d_p[0]}]
+set_property -dict {PACKAGE_PIN Y18 IOSTANDARD LVDS DIFF_TERM TRUE} [get_ports {rx_d_n[0]}]
+set_property -dict {PACKAGE_PIN V16 IOSTANDARD LVDS DIFF_TERM TRUE} [get_ports {rx_d_p[1]}]
+set_property -dict {PACKAGE_PIN V17 IOSTANDARD LVDS DIFF_TERM TRUE} [get_ports {rx_d_n[1]}]
+set_property -dict {PACKAGE_PIN AA14 IOSTANDARD LVDS DIFF_TERM TRUE} [get_ports {rx_d_p[2]}]
+set_property -dict {PACKAGE_PIN AA15 IOSTANDARD LVDS DIFF_TERM TRUE} [get_ports {rx_d_n[2]}]
+set_property -dict {PACKAGE_PIN W18 IOSTANDARD LVDS DIFF_TERM TRUE} [get_ports {rx_d_p[3]}]
+set_property -dict {PACKAGE_PIN W19 IOSTANDARD LVDS DIFF_TERM TRUE} [get_ports {rx_d_n[3]}]
+set_property -dict {PACKAGE_PIN Y15 IOSTANDARD LVDS DIFF_TERM TRUE} [get_ports {rx_d_p[4]}]
+set_property -dict {PACKAGE_PIN Y16 IOSTANDARD LVDS DIFF_TERM TRUE} [get_ports {rx_d_n[4]}]
+set_property -dict {PACKAGE_PIN AB19 IOSTANDARD LVDS DIFF_TERM TRUE} [get_ports {rx_d_p[5]}]
+set_property -dict {PACKAGE_PIN AB20 IOSTANDARD LVDS DIFF_TERM TRUE} [get_ports {rx_d_n[5]}]
+set_property -dict {PACKAGE_PIN AF19 IOSTANDARD LVDS} [get_ports {tx_d_p[0]}]
+set_property -dict {PACKAGE_PIN AF20 IOSTANDARD LVDS} [get_ports {tx_d_n[0]}]
+set_property -dict {PACKAGE_PIN AD20 IOSTANDARD LVDS} [get_ports {tx_d_p[1]}]
+set_property -dict {PACKAGE_PIN AE20 IOSTANDARD LVDS} [get_ports {tx_d_n[1]}]
+set_property -dict {PACKAGE_PIN AD16 IOSTANDARD LVDS} [get_ports {tx_d_p[2]}]
+set_property -dict {PACKAGE_PIN AE16 IOSTANDARD LVDS} [get_ports {tx_d_n[2]}]
+set_property -dict {PACKAGE_PIN AB14 IOSTANDARD LVDS} [get_ports {tx_d_p[3]}]
+set_property -dict {PACKAGE_PIN AB15 IOSTANDARD LVDS} [get_ports {tx_d_n[3]}]
+set_property -dict {PACKAGE_PIN AC14 IOSTANDARD LVDS} [get_ports {tx_d_p[4]}]
+set_property -dict {PACKAGE_PIN AD14 IOSTANDARD LVDS} [get_ports {tx_d_n[4]}]
+set_property -dict {PACKAGE_PIN AC19 IOSTANDARD LVDS} [get_ports {tx_d_p[5]}]
+set_property -dict {PACKAGE_PIN AD19 IOSTANDARD LVDS} [get_ports {tx_d_n[5]}]
+set_property -dict {PACKAGE_PIN AB16 IOSTANDARD LVDS DIFF_TERM TRUE} [get_ports {codec_data_clk_p}]
+set_property -dict {PACKAGE_PIN AC16 IOSTANDARD LVDS DIFF_TERM TRUE} [get_ports {codec_data_clk_n}]
+set_property -dict {PACKAGE_PIN AA19 IOSTANDARD LVDS DIFF_TERM TRUE} [get_ports {rx_frame_p}]
+set_property -dict {PACKAGE_PIN AA20 IOSTANDARD LVDS DIFF_TERM TRUE} [get_ports {rx_frame_n}]
+set_property -dict {PACKAGE_PIN AC18 IOSTANDARD LVDS} [get_ports {codec_fb_clk_p}]
+set_property -dict {PACKAGE_PIN AD18 IOSTANDARD LVDS} [get_ports {codec_fb_clk_n}]
+set_property -dict {PACKAGE_PIN AB17 IOSTANDARD LVDS} [get_ports {tx_frame_p}]
+set_property -dict {PACKAGE_PIN AC17 IOSTANDARD LVDS} [get_ports {tx_frame_n}]
+
+# AD9361 data clock: 245.76 MHz for two channels at 61.44 MS/s (2R2T timing), the fastest rate the port runs at;
+# slower data clocks (240 MHz for 60 MS/s, for example) are covered by the same constraint.
+set rx_clk_period 4.069
+create_clock -name rx_clk -period $rx_clk_period [get_ports codec_data_clk_p]
+create_generated_clock -name radio_clk_1x -divide_by 4 -add -master_clock rx_clk -source [get_pins b200_io_i0/cat_io_lvds_dual_mode_i0/cat_io_lvds_i0/cat_input_lvds_i0/sdr_clk_2x_bufr/O] [get_pins b200_io_i0/cat_io_lvds_dual_mode_i0/BUFGCTRL_radio_clk/O]
+create_generated_clock -name radio_clk_2x -divide_by 2 -add -master_clock rx_clk -source [get_pins b200_io_i0/cat_io_lvds_dual_mode_i0/cat_io_lvds_i0/cat_input_lvds_i0/sdr_clk_bufr/O] [get_pins b200_io_i0/cat_io_lvds_dual_mode_i0/BUFGCTRL_radio_clk/O]
+# radio_clk is one or the other (BUFGCTRL, selected by misc_outs mimo); clocks derived from them (MMCMs) likewise.
+set_clock_groups -physically_exclusive -group [get_clocks -include_generated_clocks radio_clk_1x] -group [get_clocks -include_generated_clocks radio_clk_2x]
+set_clock_groups -asynchronous -group [get_clocks -include_generated_clocks rx_clk] -group [get_clocks -include_generated_clocks codec_main_clk_p] -group [get_clocks -include_generated_clocks IFCLK]
+# The BUFR clocks inside cat_input_lvds (Vivado derives radio_clk_1x_1 and radio_clk_2x_1 on sdr_clk_bufr and
+# sdr_clk_2x_bufr) meet the global radio_clk only at designed crossings: the gray pointers and reset synchronisers
+# of the two fifo_short_2clk, synchronizer_false_path stage 0 and the rst_sdr_sync presets (checked endpoint by
+# endpoint on a routed build of this port). Same source, so Vivado times them as synchronous and fails on placement
+# luck (-0.47 ns setup, -1.44 ns hold on that build). Datapath-only bound below the 8.138 ns period keeps the gray skew safe.
+set lvds_bufr_clks [get_clocks -of_objects [get_pins {b200_io_i0/cat_io_lvds_dual_mode_i0/cat_io_lvds_i0/cat_input_lvds_i0/sdr_clk_bufr/O b200_io_i0/cat_io_lvds_dual_mode_i0/cat_io_lvds_i0/cat_input_lvds_i0/sdr_clk_2x_bufr/O}]]
+set lvds_glob_clks [get_clocks {radio_clk_1x radio_clk_2x}]
+set_max_delay -datapath_only -from $lvds_bufr_clks -to $lvds_glob_clks 8.0
+set_max_delay -datapath_only -from $lvds_glob_clks -to $lvds_bufr_clks 8.0
+
+# Source-synchronous DDR timing, after the Ettus E320 constraints. AD9361 figures from its data sheet;
+# the PCB skew between clock and data is an assumption (+/-0.1 ns), not measured for this board.
+set tDDRX(min) 0.25
+set tDDRX(max) 1.25
+set tSTX(min) 1.0
+set tHTX(min) 0.0
+set tCP2X(min) [expr 0.45 * $rx_clk_period]
+set tTrns(max) 0.220
+set tPCB_RX(max) 0.100
+set tPCB_RX(min) -0.100
+set tSetupIn [expr $tCP2X(min) - $tDDRX(max) + $tPCB_RX(min)]
+set tHoldIn  [expr $tDDRX(min) - $tTrns(max) - $tPCB_RX(max)]
+set_input_delay -clock [get_clocks rx_clk] -max [expr $tCP2X(min) - $tSetupIn] [get_ports {rx_d_*[*] rx_frame_*}]
+set_input_delay -clock [get_clocks rx_clk] -min $tHoldIn [get_ports {rx_d_*[*] rx_frame_*}]
+set_input_delay -clock [get_clocks rx_clk] -max [expr $tCP2X(min) - $tSetupIn] [get_ports {rx_d_*[*] rx_frame_*}] -clock_fall -add_delay
+set_input_delay -clock [get_clocks rx_clk] -min $tHoldIn [get_ports {rx_d_*[*] rx_frame_*}] -clock_fall -add_delay
+set tPCB_TX(max) 0.100
+set tPCB_TX(min) -0.100
+set tSetupOut [expr $tSTX(min) - $tPCB_TX(min)]
+set tHoldOut [expr $tHTX(min) + $tPCB_TX(max)]
+create_generated_clock -name tx_clk -multiply_by 1 -source [get_pins b200_io_i0/cat_io_lvds_dual_mode_i0/cat_io_lvds_i0/cat_output_lvds_i0/ddr_clk_oserdese2/CLK] [get_ports codec_fb_clk_p]
+set_output_delay -clock [get_clocks tx_clk] -max $tSetupOut [get_ports {tx_d_*[*] tx_frame_*}]
+set_output_delay -clock [get_clocks tx_clk] -max $tSetupOut [get_ports {tx_d_*[*] tx_frame_*}] -clock_fall -add_delay
+set_output_delay -clock [get_clocks tx_clk] -min [expr -$tHoldOut] [get_ports {tx_d_*[*] tx_frame_*}]
+set_output_delay -clock [get_clocks tx_clk] -min [expr -$tHoldOut] [get_ports {tx_d_*[*] tx_frame_*}] -clock_fall -add_delay
+# The output enable (misc_outs[9]) and the delay taps (misc_outs[25:10], loaded through the delay elements' control
+# ports on the bus clock) are static controls set by the host while the TX port is idle. tx_clk is created after the
+# asynchronous clock groups above, so the bus clock -> tx_clk paths need saying separately.
+set_false_path -from [get_cells {misc_outs_r_reg[9]*}] -to [get_ports {tx_d_*[*] tx_frame_* codec_fb_clk_*}]
+set_false_path -from [get_clocks -of_objects [get_pins gen_clks/inst/mmcm_adv_inst/CLKOUT1]] -to [get_clocks tx_clk]
+
+
 
 
 set_property IOB TRUE [get_ports {GPIF_D[*]}]
@@ -200,7 +245,5 @@ set_property IOB TRUE [get_ports GPIF_CTL11]
 set_property IOB TRUE [get_ports GPIF_CTL12]
 
 
-set_false_path -from [get_clocks -of_objects [get_pins gen_clks/inst/mmcm_adv_inst/CLKOUT1]] -to [get_clocks codec_data_clk_p]
-set_false_path -from [get_clocks codec_data_clk_p] -to [get_clocks -of_objects [get_pins gen_clks/inst/mmcm_adv_inst/CLKOUT1]]
 
 set_property BITSTREAM.GENERAL.COMPRESS TRUE [current_design]

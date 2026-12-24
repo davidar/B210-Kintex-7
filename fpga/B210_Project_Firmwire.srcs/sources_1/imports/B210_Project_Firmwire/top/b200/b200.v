@@ -44,12 +44,18 @@ module b200 (
    input [7:0] 	 codec_ctrl_out, // MUST BE INPUT
 
    // Catalina Data
-   input 	 codec_data_clk_p, // Clock from CAT (RX)
-   output 	 codec_fb_clk_p, // Clock to CAT (TX)
-   input [11:0]  rx_codec_d,
-   output [11:0] tx_codec_d,
+   input 	 codec_data_clk_p, // Data clock from CAT (LVDS)
+   input 	 codec_data_clk_n,
+   inout 	 codec_fb_clk_p, // Feedback clock to CAT (LVDS; inout for pad readback)
+   inout 	 codec_fb_clk_n,
+   input [5:0] 	 rx_d_p, // CAT RX_D[5:0]
+   input [5:0] 	 rx_d_n,
+   inout [5:0] 	 tx_d_p, // CAT TX_D[5:0]
+   inout [5:0] 	 tx_d_n,
    input 	 rx_frame_p,
-   output 	 tx_frame_p,
+   input 	 rx_frame_n,
+   inout 	 tx_frame_p,
+   inout 	 tx_frame_n,
 
    input 	 cat_clkout_fpga,
 
@@ -224,33 +230,27 @@ module b200 (
    wire [31:0] tx_data0, tx_data1;
    wire mimo;
    
-   b200_io b200_io_i0
+   b200_io_lvds b200_io_i0
      (
-      .areset(reset_global),
+      .clk100(bus_clk),
       .mimo(mimo),
-      
-      // Baseband sample interface
+      .tx_out_en(misc_outs_r[9]),   // host sets this after putting the AD9361 in LVDS mode
+      .pins_test(1'b0), .pins_level(1'b0),   // pin guard test mode off (tx_pad/rx_pad/clk_tog unused)
+      .ctrl_clk(bus_clk), .delay_load(misc_outs_r[10]),
+      .in_data_delay(misc_outs_r[15:11]), .out_data_delay(misc_outs_r[20:16]), .out_clk_delay(misc_outs_r[25:21]),
       .radio_clk(radio_clk),
-      // .radio_rst(radio_rst),
-
-      .rx_i0(rx_data0[31:20]), 
-      .rx_q0(rx_data0[15:4]), 
-      .rx_i1(rx_data1[31:20]), 
-      .rx_q1(rx_data1[15:4]),
-      
-      .tx_i0(tx_data0[31:20]), 
-      .tx_q0(tx_data0[15:4]), 
-      .tx_i1(tx_data1[31:20]), 
-      .tx_q1(tx_data1[15:4]),
-      
-      // Catalina interface   
-      .rx_clk(codec_data_clk_p), 
-      .rx_frame(rx_frame_p),      
-      .rx_data(rx_codec_d), 
-      
-      .tx_clk(codec_fb_clk_p), 
-      .tx_frame(tx_frame_p), 
-      .tx_data(tx_codec_d) 
+      .radio_rst(radio_rst),
+      .rx_aligned(),   // not used by this design
+      .rx_i0(rx_data0[31:20]), .rx_q0(rx_data0[15:4]),
+      .rx_i1(rx_data1[31:20]), .rx_q1(rx_data1[15:4]),
+      .tx_i0(tx_data0[31:20]), .tx_q0(tx_data0[15:4]),
+      .tx_i1(tx_data1[31:20]), .tx_q1(tx_data1[15:4]),
+      .rx_clk_p(codec_data_clk_p), .rx_clk_n(codec_data_clk_n),
+      .rx_frame_p(rx_frame_p), .rx_frame_n(rx_frame_n),
+      .rx_d_p(rx_d_p), .rx_d_n(rx_d_n),
+      .tx_clk_p(codec_fb_clk_p), .tx_clk_n(codec_fb_clk_n),
+      .tx_frame_p(tx_frame_p), .tx_frame_n(tx_frame_n),
+      .tx_d_p(tx_d_p), .tx_d_n(tx_d_n)
       );
    
    assign {rx_data0[19:16],rx_data0[3:0],rx_data1[19:16],rx_data1[3:0]} = 16'h0;
@@ -315,7 +315,10 @@ module b200 (
    assign codec_en_agc = 1'b1;
    assign codec_txrx = 1'b1;
    assign codec_enable = 1'b1;
-   assign codec_reset = ~codec_arst;   // Codec Reset // RESETB // Operates active-low
+   // Hold the AD9361 in reset from image load until the host has pulsed its reset once.
+   reg codec_started = 1'b0;
+   always @(posedge bus_clk) if (bus_rst) codec_started <= 1'b0; else if (codec_arst) codec_started <= 1'b1;
+   assign codec_reset = ~codec_arst & codec_started;   // RESETB, active low
    assign codec_sync = 1'b0;
 
    ///////////////////////////////////////////////////////////////////////
